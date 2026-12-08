@@ -1,35 +1,40 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Home() {
-  const [products, setProducts] = useState([
-    {
-      id: 1,
-      name: "Kopi Susu Gula Aren",
-      price: 18000,
-      description: "Espresso, susu segar, dan gula aren cair."
-    },
-    {
-      id: 2,
-      name: "Kopi Tubruk",
-      price: 12000,
-      description: "Kopi robusta dengan cita rasa khas."
-    },
-    {
-      id: 3,
-      name: "Es Teh Melati",
-      price: 8000,
-      description: "Teh melati segar dengan es batu."
-    }
-  ]);
-
+  const [products, setProducts] = useState([]);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  function addProduct(e) {
+  // Mengambil produk dari database
+  async function fetchProducts() {
+    try {
+      const response = await fetch("/api/products");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Gagal mengambil produk.");
+      }
+
+      setProducts(data);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  // Menyimpan produk ke database
+  async function addProduct(e) {
     e.preventDefault();
 
     if (!name.trim() || !price || Number(price) <= 0) {
@@ -37,25 +42,46 @@ export default function Home() {
       return;
     }
 
-    const newProduct = {
-      id: Date.now(),
-      name,
-      price: Number(price),
-      description
-    };
+    setSaving(true);
 
-    setProducts([...products, newProduct]);
+    try {
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          price: Number(price),
+          description,
+        }),
+      });
 
-    setName("");
-    setPrice("");
-    setDescription("");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Gagal menyimpan produk.");
+      }
+
+      setProducts((previous) => [...previous, data]);
+
+      setName("");
+      setPrice("");
+      setDescription("");
+
+      alert("Produk berhasil disimpan!");
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function formatRupiah(value) {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
       currency: "IDR",
-      maximumFractionDigits: 0
+      maximumFractionDigits: 0,
     }).format(value);
   }
 
@@ -86,6 +112,7 @@ export default function Home() {
               placeholder="Contoh: Kopi Tubruk"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              required
             />
 
             <label>Harga (Rp)</label>
@@ -95,6 +122,7 @@ export default function Home() {
               min="1"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
+              required
             />
 
             <label>Deskripsi</label>
@@ -104,7 +132,9 @@ export default function Home() {
               onChange={(e) => setDescription(e.target.value)}
             />
 
-            <button type="submit">Simpan Produk</button>
+            <button type="submit" disabled={saving}>
+              {saving ? "Menyimpan..." : "Simpan Produk"}
+            </button>
           </form>
         </div>
 
@@ -120,18 +150,24 @@ export default function Home() {
           </div>
 
           <div className="product-list">
-            {products.map((product) => (
-              <div className="product-item" key={product.id}>
-                <div className="product-info">
-                  <h3>{product.name}</h3>
-                  <p>{product.description}</p>
-                </div>
-                <strong>{formatRupiah(product.price)}</strong>
-              </div>
-            ))}
+            {loading ? (
+              <p className="empty">Memuat produk...</p>
+            ) : (
+              <>
+                {products.map((product) => (
+                  <div className="product-item" key={product.id}>
+                    <div className="product-info">
+                      <h3>{product.name}</h3>
+                      <p>{product.description}</p>
+                    </div>
+                    <strong>{formatRupiah(product.price)}</strong>
+                  </div>
+                ))}
 
-            {products.length === 0 && (
-              <p className="empty">Belum ada produk.</p>
+                {products.length === 0 && (
+                  <p className="empty">Belum ada produk.</p>
+                )}
+              </>
             )}
           </div>
         </div>
