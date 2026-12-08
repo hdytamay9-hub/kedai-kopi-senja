@@ -66,7 +66,7 @@ export default function Home() {
           <p className="eyebrow">KATALOG PRODUK</p>
           <h1>Kedai Kopi Senja</h1>
           <p className="subtitle">
-            Kopi dan camilan rumahan dengan cita rasa terbaik.
+            Kopi dan camilan rumahan dengan cita rasa terbaik. Versi Preview.
           </p>
         </div>
         <div className="coffee-icon">☕</div>
